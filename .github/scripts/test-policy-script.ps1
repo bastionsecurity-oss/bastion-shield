@@ -51,6 +51,12 @@ $config | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $cfg -Encoding UTF8
 $bad = Join-Path $work 'bad.json'
 '{ "extensionIds": { "edge": "' + $edgeId + '" }, "policy": { "OrganizationName": "x", "gpc": "yes", "disabledSites": ["https://a.example/"] } }' | Set-Content -LiteralPath $bad -Encoding UTF8
 
+# The scripts run as SYSTEM: no path below a folder where standard users can create items.
+foreach ($file in @($set, $detect)) {
+    $code = (Get-Content -LiteralPath $file | Where-Object { $_ -notmatch '^\s*#' }) -join "`n"
+    Assert ($code -notmatch '\$env:(ProgramData|ALLUSERSPROFILE|PUBLIC|TEMP|TMP)\b') "$(Split-Path -Leaf $file) writes to no user-writable machine folder"
+}
+
 try {
     $r = Invoke-Script $detect @('-ConfigPath', $cfg)
     Assert ($r.Code -eq 1) 'detect reports non-compliance before apply'
