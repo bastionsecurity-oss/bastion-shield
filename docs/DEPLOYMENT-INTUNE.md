@@ -264,7 +264,7 @@ The supported route for all three browsers is therefore the script [`Set-Bastion
 - writes `HKLM` in the 64-bit registry view even when Intune runs it in a 32-bit host;
 - is **idempotent**: removes values and sub-keys that are no longer configured, leaves matching values untouched;
 - `-Mode Detect` exits 0 and prints one line when everything matches, 1 otherwise; `-Mode Remove` deletes its keys (rollback);
-- logs to `%ProgramData%\BastionShield\Logs\BastionShieldPolicy.log`;
+- logs to `%SystemRoot%\Logs\BastionShield\BastionShieldPolicy.log` (a folder only administrators can write to; versions before December 2026 used `%ProgramData%\BastionShield\Logs`, replace those scripts in Intune);
 - skips browsers whose id is still a placeholder.
 
 Its input is a small JSON document ([`bastion-shield-policy.example.json`](../policy/examples/bastion-shield-policy.example.json)):

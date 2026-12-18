@@ -64,7 +64,7 @@
 
 .NOTES
     Keep this file ASCII-only: Windows PowerShell 5.1 reads files without a BOM
-    as ANSI. Log: %ProgramData%\BastionShield\Logs\BastionShieldPolicy.log
+    as ANSI. Log: %SystemRoot%\Logs\BastionShield\BastionShieldPolicy.log
     (Scope User: %LOCALAPPDATA%\BastionShield\Logs).
 #>
 
@@ -162,9 +162,16 @@ $BrowserRoots = [ordered]@{
 $script:LogFile = $null
 function Initialize-Log {
     try {
-        if ($Scope -eq 'Machine') { $base = $env:ProgramData } else { $base = $env:LOCALAPPDATA }
-        if (-not $base) { return }
-        $dir = Join-Path $base 'BastionShield\Logs'
+        # Machine scope runs as SYSTEM, so the parent folder must be writable by
+        # administrators only. Never use ProgramData here: standard users may create
+        # folders there and could plant a link that redirects the delete and write below.
+        if ($Scope -eq 'Machine') {
+            if (-not $env:SystemRoot) { return }
+            $dir = Join-Path $env:SystemRoot 'Logs\BastionShield'
+        } else {
+            if (-not $env:LOCALAPPDATA) { return }
+            $dir = Join-Path $env:LOCALAPPDATA 'BastionShield\Logs'
+        }
         if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force -WhatIf:$false | Out-Null }
         $script:LogFile = Join-Path $dir 'BastionShieldPolicy.log'
         # Keep the log small: start over above 1 MB.
